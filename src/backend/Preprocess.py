@@ -1,8 +1,12 @@
 import numpy as np
 from PIL import Image
 import os
+from Eigen import svd
 
 DATA_FOLDER = "data/covers"
+EIGEN_VECTOR_COUNT = 100
+
+
 # Mengubah file img menjadi matrix
 def _imageToMatrix(imagePath):
     try:
@@ -51,13 +55,23 @@ def _meanVector(vectors):
     return sum/n
         
         
-# Menghitung matrix kovarians
-def _matrixKovarians(data):
-    pass
+# Hitung PCA dengan SVD
+def _pca(matrix: np.ndarray, k):
+    u, _, _ = svd(matrix, k)
+    return u
 
     
-# Fungsi untuk menyiapkan data
-def processData():
+def _eigenSampul(pca: np.ndarray, imgMatrix: np.ndarray, k):
+    imgCount = imgMatrix.shape[1]
+    eigens = np.zeros((k, imgCount), dtype=np.float32)
+    for i in range(imgCount):
+        ci = pca.T @ imgMatrix[:, i]
+        eigens[:, i] = ci
+    return eigens
+
+        
+# Fungsi untuk preprocess data
+def preprocessData():
     vectors = []
     for file in os.listdir(DATA_FOLDER):
         if not file.endswith((".jpg")):
@@ -69,5 +83,8 @@ def processData():
         v = _matrixToVector(gs)
         vectors.append(v)
     normalizedData = _normalizeData(vectors)
-    return normalizedData
     
+    pca = _pca(normalizedData, EIGEN_VECTOR_COUNT)
+    eigens = _eigenSampul(pca, normalizedData, EIGEN_VECTOR_COUNT)
+    
+    return pca, eigens

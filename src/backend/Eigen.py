@@ -54,13 +54,3 @@ def svd(A: np.ndarray, k):
     v /= np.linalg.norm(v, axis=0)
     u /= np.linalg.norm(u, axis=0)
     return u, sg, v.T
-    
-        
-# import DataProcessor
-# path = "data/covers/1.jpg"   
-# m = DataProcessor._imageToMatrix(path)
-# gs = DataProcessor._convertToGrayscale(m)
-# v = DataProcessor._matrixToVector(gs)
-# n = DataProcessor._normalizeData(v)
-# n = DataProcessor.processData()
-# print(svd(n, 500))
