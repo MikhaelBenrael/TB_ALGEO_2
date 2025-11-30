@@ -16,7 +16,9 @@ def _imageToMatrix(imagePath):
         
         
 # Mengubah matrix menjadi grayscale
-def _convertToGrayscale(matrix):
+def _convertToGrayscale(matrix: np.ndarray):
+    if matrix.ndim == 2:
+        return matrix
     r = matrix[:, :, 0].astype(np.float32)
     g = matrix[:, :, 1].astype(np.float32)
     b = matrix[:, :, 2].astype(np.float32)
@@ -26,7 +28,7 @@ def _convertToGrayscale(matrix):
 
 
 # Mengubah matrix menjadi vektor kolom
-def _matrixToVector(matrix):
+def _matrixToVector(matrix: np.ndarray):
     return matrix.reshape(matrix.size, 1, order = 'F')
 
 
