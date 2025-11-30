@@ -5,12 +5,11 @@ NUM_ITER = 1000
 TOLERANCE = 1e-6
 
 # Mencari nilai eigen dengan metode Power Iteration
-def eigenValueVector(A: np.ndarray):
-    n = A.shape[0]
+def eigenValueVector(A: np.ndarray, k):
     values = []
     vectors = []
     newA = A.copy()
-    for _ in range(n):
+    for _ in range(k):
         val, vec = _powerIteration(newA)
         values.append(val)
         vectors.append(vec)
@@ -36,12 +35,32 @@ def _powerIteration(A: np.ndarray):
         print("Matrix yang akan dicari nilai eigennya harus berbentuk persegi")
         
         
-import DataProcessor
+# Hitung nilai SVD
+def svd(A: np.ndarray, k):
+    size = A.shape[0]
+    vals, vecs = eigenValueVector(A.T @ A, k)
+    v = vecs[:, :k]
+    
+    sg = np.zeros((k, k), dtype=np.float32)
+    for i in range(k):
+        sg[i][i] = vals[i]**0.5 if vals[i] > 0 else 0
+    
+    u = np.zeros((size, k), dtype=np.float32)
+    for i in range(k):
+        vi = v[:, i]
+        ui = (A @ vi) / sg[i][i]
+        u[:, i] = ui[:]
+        
+    v /= np.linalg.norm(v, axis=0)
+    u /= np.linalg.norm(u, axis=0)
+    return u, sg, v.T
+    
+        
+# import DataProcessor
 # path = "data/covers/1.jpg"   
 # m = DataProcessor._imageToMatrix(path)
 # gs = DataProcessor._convertToGrayscale(m)
 # v = DataProcessor._matrixToVector(gs)
 # n = DataProcessor._normalizeData(v)
-n = DataProcessor.processData()
-c = n.T @ n
-print(eigenValueVector(c))
+# n = DataProcessor.processData()
+# print(svd(n, 500))
