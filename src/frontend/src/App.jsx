@@ -29,12 +29,13 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const shouldShowSearch = activeTab === 'home' && !selectedBook;
   return (
     <div className="layout-container">
       <Sidebar activeTab={activeTab} setActiveTab={handleTabChange} />
 
       <main className="main-content">
-        <Topbar onSearch={setSearchQuery} />
+        <Topbar onSearch={setSearchQuery} showSearch={shouldShowSearch} />
 
         {selectedBook ? (
           <BookDetailView 

@@ -1,9 +1,10 @@
-const Topbar = ({ onSearch }) => {
+const Topbar = ({ onSearch, showSearch }) => {
   return (
     <header style={{
       display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px'
     }}>
       {/* SEARCH BAR (Putih) */}
+      {showSearch ? (
       <div style={{ position: 'relative', width: '100%', maxWidth: '600px' }}>
         <span style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: '#9CA3AF' }}>🔍</span>
         
@@ -21,7 +22,9 @@ const Topbar = ({ onSearch }) => {
           }}
         />
       </div>
-
+      ) : (
+          <div></div>
+        )}
       <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
         <img 
           src="/logos/Logo_ITB.png" 
