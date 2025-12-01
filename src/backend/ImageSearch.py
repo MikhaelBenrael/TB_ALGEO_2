@@ -2,7 +2,7 @@ import numpy as np
 from PIL import Image
 import os
 from Preprocess import preprocessData, _imageToMatrix, _convertToGrayscale, _matrixToVector, _normalizeData,\
-                       EIGEN_VECTOR_COUNT, DATA_FOLDER
+                       EIGEN_VECTOR_COUNT, DATA_FOLDER, preprocessMean
 
 
 # Fungsi untuk mencari cover yang mirip berdasarkan gambar
@@ -15,13 +15,14 @@ def searchByImage(imagePath):
         d = _calculateSimilarity(ci[:, i], cq, EIGEN_VECTOR_COUNT)
         similarityList.append((d, i))
         
-    similarityList.sort(key=lambda x: x[0], reverse=True)
+    similarityList.sort(key=lambda x: x[0])
     
     fileList = _makeFileNameList()
     nameList = []
     for i in range(size):
         nameList.append(fileList[similarityList[i][1]])
         
+    # Return urutan name file dari data yang paling mirip
     return nameList
 
     
