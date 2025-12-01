@@ -6,6 +6,26 @@ from Eigen import svd
 DATA_FOLDER = "data/covers"
 EIGEN_VECTOR_COUNT = 100
 
+ 
+# Fungsi untuk preprocess data
+def preprocessData():
+    vectors = []
+    for file in os.listdir(DATA_FOLDER):
+        if not file.endswith((".jpg")):
+            continue
+        
+        path = os.path.join(DATA_FOLDER, file)
+        m = _imageToMatrix(path)
+        gs = _convertToGrayscale(m)
+        v = _matrixToVector(gs)
+        vectors.append(v)
+    normalizedData = _normalizeData(vectors)
+    
+    pca = _pca(normalizedData, EIGEN_VECTOR_COUNT)
+    eigens = _eigenSampul(pca, normalizedData, EIGEN_VECTOR_COUNT)
+    
+    return pca, eigens
+
 
 # Mengubah file img menjadi matrix
 def _imageToMatrix(imagePath):
@@ -68,23 +88,3 @@ def _eigenSampul(pca: np.ndarray, imgMatrix: np.ndarray, k):
         ci = pca.T @ imgMatrix[:, i]
         eigens[:, i] = ci
     return eigens
-
-        
-# Fungsi untuk preprocess data
-def preprocessData():
-    vectors = []
-    for file in os.listdir(DATA_FOLDER):
-        if not file.endswith((".jpg")):
-            continue
-        
-        path = os.path.join(DATA_FOLDER, file)
-        m = _imageToMatrix(path)
-        gs = _convertToGrayscale(m)
-        v = _matrixToVector(gs)
-        vectors.append(v)
-    normalizedData = _normalizeData(vectors)
-    
-    pca = _pca(normalizedData, EIGEN_VECTOR_COUNT)
-    eigens = _eigenSampul(pca, normalizedData, EIGEN_VECTOR_COUNT)
-    
-    return pca, eigens
