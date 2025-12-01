@@ -5,6 +5,7 @@ from Eigen import svd
 
 DATA_FOLDER = "data/covers"
 EIGEN_VECTOR_COUNT = 100
+preprocessMean = 0
 
  
 # Fungsi untuk preprocess data
@@ -19,6 +20,7 @@ def preprocessData():
         gs = _convertToGrayscale(m)
         v = _matrixToVector(gs)
         vectors.append(v)
+    preprocessMean = _meanVector(vectors)
     normalizedData = _normalizeData(vectors)
     
     pca = _pca(normalizedData, EIGEN_VECTOR_COUNT)
@@ -57,12 +59,10 @@ def _matrixToVector(matrix: np.ndarray):
 
 
 # Normalisasi data
-def _normalizeData(vectors):
-    mean = _meanVector(vectors)
-    
+def _normalizeData(vectors):    
     normalizedVectors = []
     for vector in vectors:
-        normalizedVectors.append(vector.astype(np.float32) - mean)
+        normalizedVectors.append(vector.astype(np.float32) - preprocessMean)
     return np.hstack(normalizedVectors)
 
 def _meanVector(vectors):
