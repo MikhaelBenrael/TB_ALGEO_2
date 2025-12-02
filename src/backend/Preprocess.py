@@ -5,6 +5,7 @@ from Eigen import svd
 
 DATA_FOLDER = "data/covers"
 EIGEN_VECTOR_COUNT = 100
+IMAGE_SIZE = (200, 300)
 preprocessMean = 0
 
  
@@ -33,6 +34,8 @@ def preprocessData():
 def _imageToMatrix(imagePath):
     try:
         img = Image.open(imagePath)
+        if img.size != IMAGE_SIZE:
+            img = img.resize(IMAGE_SIZE)
         m = np.array(img)
         return m
     
