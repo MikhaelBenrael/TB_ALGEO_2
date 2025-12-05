@@ -1,5 +1,8 @@
-const Bookcard = ({ book, onClick }) => {
-  const imageUrl = book.cover ? `/${book.cover}` : null; 
+import React from 'react';
+import { getStaticUrl } from '../api/config'; 
+
+const BookCard = ({ book, onClick }) => {
+  const imageUrl = book.cover ? getStaticUrl(book.cover) : null;
 
   return (
     <div 
@@ -7,7 +10,6 @@ const Bookcard = ({ book, onClick }) => {
       className="book-card"
       style={{
         backgroundColor: 'var(--bg-card)', 
-        
         borderRadius: '12px',
         padding: '12px',
         boxShadow: '0 2px 8px rgba(0,0,0,0.05)', 
@@ -28,8 +30,12 @@ const Bookcard = ({ book, onClick }) => {
       }}>
         {imageUrl ? (
           <img 
-            src={imageUrl} alt={book.title}
-            onError={(e) => { e.target.style.display = 'none'; }} 
+            src={imageUrl} 
+            alt={book.title}
+            onError={(e) => { 
+                e.target.style.display = 'none'; 
+                e.target.parentElement.innerHTML = '<span style="font-size: 24px;">📖</span>';
+            }} 
             style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
           />
         ) : (
@@ -40,7 +46,7 @@ const Bookcard = ({ book, onClick }) => {
       {/* Judul */}
       <div style={{ textAlign: 'center', width: '100%' }}>
         <h3 style={{ 
-          fontSize: '13px', fontWeight: '600', color: '#1F2937', margin: 0,
+          fontSize: '13px', fontWeight: '600', color: 'var(--text-title)', margin: 0,
           display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
           overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: '1.4'
         }}>
@@ -51,4 +57,4 @@ const Bookcard = ({ book, onClick }) => {
   );
 };
 
-export default Bookcard;
+export default BookCard;
