@@ -7,8 +7,9 @@ from LSA import buildTermDocumentMatrix, computeTFIDF, performLSA, getDocumentRe
                 computeDocumentSimilarity, projectQuery, searchByQuery, K_COMPONENTS
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_FOLDER = os.path.join(BASE_DIR, "data", "txt")
-CACHE_FILE = os.path.join(BASE_DIR, "data", "lsa_cache.pkl")
+ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+DATA_FOLDER = os.path.join(ROOT_DIR, "data", "txt")
+CACHE_FILE = os.path.join(ROOT_DIR, "data", "lsa_cache.pkl")
 
 _vocabulary = None
 _docRepresentation = None
