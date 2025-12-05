@@ -1,32 +1,49 @@
 import React, { useState } from 'react';
 import BookCard from '../components/BookCard';
-import localData from '../data/mappers.json'; 
+import { ENDPOINTS } from '../api/config';
 
 const ImageSearchView = ({ onBookClick }) => {
   const [preview, setPreview] = useState(null);
   const [results, setResults] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleFileChange = (e) => {
+
+  const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
       setPreview(URL.createObjectURL(file));
       setResults([]); 
       setIsProcessing(true);
 
-      // Simulasi Proses
-      setTimeout(() => {
-        const allBooks = Object.keys(localData).map(k => ({ id: k, ...localData[k] }));
-        const dummyResults = allBooks.slice(0, 5); // Ambil 5 Hasil
-        setResults(dummyResults);
+      const formData = new FormData();
+      formData.append('image', file);
+
+      try {
+        const response = await fetch(ENDPOINTS.SEARCH_IMAGE, {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+        
+        if (data.status === 'success' && Array.isArray(data.data)) {
+          setResults(data.data);
+        } else {
+          alert("Gagal: " + (data.message || "Respon tidak valid"));
+        }
+
+      } catch (error) {
+          console.error("Error connecting to backend:", error);
+          alert("Terjadi kesalahan koneksi. Pastikan backend Python berjalan.");
+      } finally {
         setIsProcessing(false);
-      }, 1500); 
+      }
     }
   };
 
   return (
     <div className="fade-in">
-      <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '24px', color: '#111827' }}>
+      <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '24px', color: 'var(--text-title)' }}>
         Cari via Sampul
       </h2>
 
@@ -83,15 +100,15 @@ const ImageSearchView = ({ onBookClick }) => {
         </div>
       )}
 
-      {/* Grid Hasil Pencarian (5 Kolom) */}
+      {/* Grid Hasil Pencarian */}
       {!isProcessing && results.length > 0 && (
         <div>
-          <h3 style={{ fontSize: '20px', fontWeight: '600', marginBottom: '20px', color: '#1F2937' }}>
+          <h3 style={{ fontSize: '20px', fontWeight: '600', marginBottom: '20px', color: 'var(--text-title)' }}>
             Hasil Pencarian (5 Paling Mirip)
           </h3>
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(5, 1fr)', // 5 Kolom
+            gridTemplateColumns: 'repeat(5, 1fr)', 
             gap: '20px',
             alignItems: 'stretch' 
           }}>

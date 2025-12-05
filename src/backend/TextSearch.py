@@ -1,115 +1,135 @@
 import numpy as np
 import os
+import pickle
+import time
 from TextPreprocess import loadDocuments, preprocessDocuments, buildVocabulary, preprocessText
 from LSA import buildTermDocumentMatrix, computeTFIDF, performLSA, getDocumentRepresentation, \
                 computeDocumentSimilarity, projectQuery, searchByQuery, K_COMPONENTS
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_FOLDER = os.path.join(BASE_DIR, "data", "txt")
+CACHE_FILE = os.path.join(BASE_DIR, "data", "lsa_cache.pkl")
 
-DATA_FOLDER = "data/txt"
-
-# Variabel global untuk menyimpan hasil preprocessing
 _vocabulary = None
 _docRepresentation = None
 _fileNames = None
 _u = None
 _s = None
+_tfidf_idf = None 
 
-
-# Fungsi untuk preprocess data teks
 def preprocessTextData(folder=DATA_FOLDER):
-    global _vocabulary, _docRepresentation, _fileNames, _u, _s
+    global _vocabulary, _docRepresentation, _fileNames, _u, _s, _tfidf_idf
     
-    # Load dokumen
+    print("MEMULAI TRAINING LSA (TEKS)")
+    start_time = time.time()
+
+    if os.path.exists(CACHE_FILE):
+        print(f"Menemukan file cache: {CACHE_FILE}")
+        try:
+            with open(CACHE_FILE, 'rb') as f:
+                data = pickle.load(f)
+                _vocabulary = data['vocab']
+                _docRepresentation = data['doc_rep']
+                _fileNames = data['files']
+                _u = data['u']
+                _s = data['s']
+                _tfidf_idf = data.get('idf')
+            print("Berhasil memuat model dari cache! (Skip training)")
+            return _vocabulary, _docRepresentation, _fileNames
+        except Exception as e:
+            print(f"File rusak ({e}), memulai training ulang...")
+
     documents, fileNames = loadDocuments(folder)
     _fileNames = fileNames
     
-    # Preprocess dokumen
     processedDocs = preprocessDocuments(documents)
     
-    # Bangun vocabulary
-    _vocabulary = buildVocabulary(processedDocs)
+    _vocabulary = buildVocabulary(processedDocs, minFreq=2)
     
-    # Bangun matriks term-document
+    print("Membangun Matriks Term-Document...")
     termDocMatrix = buildTermDocumentMatrix(processedDocs, _vocabulary)
     
-    # Hitung TF-IDF
-    tfidfMatrix = computeTFIDF(termDocMatrix)
+    print("Menghitung TF-IDF...")
+    res = computeTFIDF(termDocMatrix)
+    if isinstance(res, tuple):
+        tfidfMatrix, _tfidf_idf = res
+    else:
+        tfidfMatrix = res
+        _tfidf_idf = None 
     
-    # Lakukan LSA
+    print(f"Menghitung SVD (Dimensi={K_COMPONENTS})...")
+    svd_start = time.time()
     _u, _s, vt = performLSA(tfidfMatrix, K_COMPONENTS)
+    print(f"selesai dalam {time.time() - svd_start:.2f} detik")
     
-    # Dapatkan representasi dokumen dalam ruang semantik laten
+    print("Membuat Representasi Dokumen...")
     _docRepresentation = getDocumentRepresentation(_u, _s, vt, K_COMPONENTS)
+    
+    print("Menyimpan model ke cache agar restart selanjutnya cepat...")
+    try:
+        with open(CACHE_FILE, 'wb') as f:
+            pickle.dump({
+                'vocab': _vocabulary,
+                'doc_rep': _docRepresentation,
+                'files': _fileNames,
+                'u': _u,
+                's': _s,
+                'idf': _tfidf_idf
+            }, f)
+        print("Tersimpan!")
+    except Exception as e:
+        print(f"Gagal menyimpan: {e}")
+        
+    total_time = time.time() - start_time
+    print(f"TRAINING LSA SELESAI ({total_time:.2f} detik)")
     
     return _vocabulary, _docRepresentation, _fileNames
 
-
-# Fungsi untuk mendapatkan rekomendasi buku berdasarkan ID buku
 def getRecommendations(bookId, topN=5):
     global _docRepresentation, _fileNames
-    
-    # Pastikan data sudah dipreprocess
-    if _docRepresentation is None:
+    if _docRepresentation is None: 
         preprocessTextData()
     
-    # Cari index dokumen berdasarkan bookId
     targetFile = f"{bookId}.txt"
-    docIndex = -1
-    for i, fileName in enumerate(_fileNames):
-        if fileName == targetFile:
-            docIndex = i
-            break
-    
-    if docIndex == -1:
-        print(f"Book with ID {bookId} not found")
+    try:
+        docIndex = _fileNames.index(targetFile)
+    except (ValueError, AttributeError):
+        print(f"Buku ID {bookId} tidak ditemukan dalam index LSA")
         return []
     
-    # Hitung similaritas
+    print(f"Mencari kemiripan untuk dokumen index: {docIndex}")
     similarities = computeDocumentSimilarity(_docRepresentation, docIndex)
     
-    # Ambil top N rekomendasi
     recommendations = []
     count = 0
     for idx, sim in similarities:
-        if sim < 0:  # Skip dokumen itu sendiri
-            continue
-        if count >= topN:
-            break
+        if sim > 0.9999: continue 
         
         fileName = _fileNames[idx]
-        # Ekstrak book ID dari nama file
         recBookId = fileName.replace(".txt", "")
-        recommendations.append({
-            "id": recBookId,
-            "similarity": float(sim)
-        })
+        recommendations.append({"id": recBookId, "similarity": float(sim)})
         count += 1
+        if count >= topN: break
     
     return recommendations
 
 
-# Fungsi untuk mencari buku berdasarkan query teks
 def searchByText(queryText, topN=10):
     global _vocabulary, _docRepresentation, _fileNames, _u, _s
     
-    # Pastikan data sudah dipreprocess
     if _docRepresentation is None:
         preprocessTextData()
     
-    # Preprocess query
     queryTokens = preprocessText(queryText)
     
     if len(queryTokens) == 0:
         print("Query terlalu pendek atau tidak valid")
         return []
     
-    # Proyeksikan query ke ruang semantik laten
     queryLSA = projectQuery(queryTokens, _vocabulary, _u, _s)
     
-    # Cari dokumen yang mirip
     similarities = searchByQuery(queryLSA, _docRepresentation)
     
-    # Ambil top N hasil
     results = []
     for i in range(min(topN, len(similarities))):
         idx, sim = similarities[i]
@@ -123,15 +143,12 @@ def searchByText(queryText, topN=10):
     return results
 
 
-# Fungsi untuk mencari buku berdasarkan file dokumen
 def searchByDocument(documentPath, topN=10):
     global _vocabulary, _docRepresentation, _fileNames, _u, _s
     
-    # Pastikan data sudah dipreprocess
     if _docRepresentation is None:
         preprocessTextData()
     
-    # Baca dokumen query
     try:
         with open(documentPath, 'r', encoding='utf-8', errors='ignore') as f:
             queryText = f.read()
@@ -139,20 +156,16 @@ def searchByDocument(documentPath, topN=10):
         print(f"File not found: {documentPath}")
         return []
     
-    # Preprocess query
     queryTokens = preprocessText(queryText)
     
     if len(queryTokens) == 0:
         print("Dokumen tidak valid atau kosong")
         return []
     
-    # Proyeksikan query ke ruang semantik laten
     queryLSA = projectQuery(queryTokens, _vocabulary, _u, _s)
     
-    # Cari dokumen yang mirip
     similarities = searchByQuery(queryLSA, _docRepresentation)
     
-    # Ambil top N hasil
     results = []
     for i in range(min(topN, len(similarities))):
         idx, sim = similarities[i]
@@ -166,7 +179,6 @@ def searchByDocument(documentPath, topN=10):
     return results
 
 
-# Fungsi untuk membuat array nama file
 def _makeFileNameList(folder=DATA_FOLDER):
     fileList = []
     for file in os.listdir(folder):

@@ -1,23 +1,44 @@
 import React, { useState, useEffect } from 'react';
 import BookCard from '../components/BookCard';
 import Pagination from '../components/Pagination';
-import rawData from '../data/mappers.json'; 
+import { ENDPOINTS } from '../api/config';
 
 const HomeView = ({ searchQuery, onBookClick }) => {
   const [books, setBooks] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8; 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const booksArray = Object.keys(rawData).map(key => ({
-      id: key,
-      ...rawData[key]
-    }));
-    setBooks(booksArray);
+    const fetchBooks = async () => {
+      try {
+        const response = await fetch(ENDPOINTS.BOOKS);
+        if (!response.ok) throw new Error("Gagal mengambil data");
+        
+        const result = await response.json();
+        
+        if (result.status === "success" && Array.isArray(result.data)) {
+            setBooks(result.data);
+        } else if (Array.isArray(result)) {
+            setBooks(result);
+        } else {
+            setBooks([]); 
+        }
+
+      } catch (err) {
+        console.error(err);
+        setError("Gagal memuat buku.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBooks();
   }, []);
 
   const filteredBooks = books.filter(book => 
-    book.title.toLowerCase().includes(searchQuery.toLowerCase())
+    book.title && book.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const totalPages = Math.ceil(filteredBooks.length / itemsPerPage);
@@ -26,25 +47,35 @@ const HomeView = ({ searchQuery, onBookClick }) => {
     currentPage * itemsPerPage
   );
 
+  if (loading) return <div style={{textAlign: 'center', marginTop: 50}}>Memuat data buku...</div>;
+  if (error) return <div style={{textAlign: 'center', marginTop: 50, color: 'red'}}>{error}</div>;
+
   return (
     <div className="fade-in">
       <div style={{ marginBottom: '30px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '5px', color: 'var(--text-title)' }}>Koleksi Buku</h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>Temukan buku favoritmu dengan cepat</p>
+        <h1 style={{ fontSize: '28px', fontWeight: '700', color: 'var(--text-title)', marginBottom: '8px' }}>
+          Koleksi Buku
+        </h1>
+        <p style={{ color: 'var(--text-subtitle)', fontSize: '15px', margin: 0 }}>
+          Temukan buku favoritmu dengan cepat
+        </p>
       </div>
 
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(4, 1fr)', // 4 Kolom
-        gap: '25px',
-        minHeight: '400px'
+        gridTemplateColumns: 'repeat(4, 1fr)', 
+        gap: '24px',
+        alignItems: 'stretch' 
       }}>
         {displayedBooks.map((book) => (
-          <BookCard key={book.id} book={book} onClick={() => onBookClick(book)} />
+          <BookCard 
+            key={book.id} 
+            book={book} 
+            onClick={() => onBookClick(book)} 
+          />
         ))}
       </div>
 
-      {/* Pagination Component */}
       <Pagination 
         currentPage={currentPage} 
         totalPages={totalPages} 

@@ -5,164 +5,81 @@ import nltk
 from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 
-# Download NLTK data jika belum ada
 try:
     nltk.data.find('corpora/stopwords')
 except LookupError:
-    nltk.download('stopwords')
+    print("Downloading stopwords...")
+    nltk.download('stopwords', quiet=True)
     
 try:
     nltk.data.find('tokenizers/punkt')
 except LookupError:
-    nltk.download('punkt')
+    print("Downloading punkt...")
+    nltk.download('punkt', quiet=True)
 
-
-DATA_FOLDER = "data/txt"
 stopwordSet = set(stopwords.words('english'))
 stemmer = PorterStemmer()
 
-
-# Fungsi untuk membaca semua dokumen dari folder
-def loadDocuments(folder=DATA_FOLDER):
-    """
-    Fungsi untuk membaca semua dokumen dari folder dan mengembalikan dokumen dan nama file
-    Args:
-        folder (str): folder yang berisi dokumen (default: DATA_FOLDER)
-    Returns:
-        documents (list): list of documents
-        fileNames (list): list of file names
-    """
+def loadDocuments(folder):
     documents = []
     fileNames = []
-    for file in os.listdir(folder):
-        if not file.endswith(".txt"):
-            continue
+    
+    if not os.path.exists(folder):
+        print(f"Folder {folder} tidak ditemukan!")
+        return [], []
+        
+    files = sorted(os.listdir(folder))
+    total = len(files)
+    print(f"Ditemukan {total} dokumen di '{folder}'")
+    
+    for i, file in enumerate(files):
+        if not file.endswith(".txt"): continue
+        
+        if (i + 1) % 50 == 0 or (i + 1) == total:
+            print(f" Membaca file {i + 1}/{total}...")
+            
         path = os.path.join(folder, file)
-        content = _readFile(path)
-        if content:
-            documents.append(content)
-            fileNames.append(file)
+        try:
+            with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+                documents.append(f.read())
+                fileNames.append(file)
+        except Exception as e:
+            print(f"Gagal baca {file}: {e}")
+            
     return documents, fileNames
 
-
-# Fungsi untuk membaca file txt
-def _readFile(filePath):
-    """
-    Fungsi untuk membaca file txt dan mengembalikan isi file
-    Args:
-        filePath (str): path ke file txt
-    Returns:
-        str: isi file txt
-        None: jika file tidak ditemukan
-    """
-    try:
-        with open(filePath, 'r', encoding='utf-8', errors='ignore') as f:
-            return f.read()
-    except FileNotFoundError:
-        print(f"File not found: {filePath}")
-        return None
-
-
-# Fungsi untuk membersihkan dan tokenisasi teks
 def tokenize(text):
-    """
-    Fungsi untuk membersihkan dan tokenisasi teks
-    Args:
-        text (str): teks yang akan dibersihkan dan tokenisasi
-    Returns:
-        list (str): list of tokens
-    """
-    # Lowercase
     text = text.lower()
-    # Hapus karakter non-alphanumeric
     text = re.sub(r'[^a-z\s]', '', text)
-    # Tokenisasi dengan split sederhana
-    tokens = text.split()
-    return tokens
+    return text.split()
 
-
-# Fungsi untuk menghapus stopwords
-def removeStopwords(tokens):
-    """
-    Fungsi untuk menghapus stopwords
-    Args:
-        tokens (list): list of tokens
-    Returns:
-        list (str): list of tokens setelah menghapus stopwords
-    """
-    return [token for token in tokens if token not in stopwordSet]
-
-
-# Fungsi untuk stemming
-def stemTokens(tokens):
-    """
-    Fungsi untuk stemming
-    Args:
-        tokens (list): list of tokens
-    Returns:
-        list (str): list of tokens setelah stemming
-    """
-    return [stemmer.stem(token) for token in tokens]
-
-
-# Fungsi untuk preprocessing lengkap
 def preprocessText(text):
-    """
-    Fungsi untuk preprocessing teks
-    Args:
-        text (str): teks yang akan diproses
-    Returns:
-        list (str): list of tokens setelah preprocessing
-    """
     tokens = tokenize(text)
-    tokens = removeStopwords(tokens)
-    tokens = stemTokens(tokens)
-    # Hapus token yang terlalu pendek
-    tokens = [token for token in tokens if len(token) > 2]
+    tokens = [stemmer.stem(t) for t in tokens if t not in stopwordSet and len(t) > 2]
     return tokens
 
-
-# Fungsi untuk preprocessing semua dokumen
 def preprocessDocuments(documents):
-    """
-    Fungsi untuk preprocessing semua dokumen
-    Args:
-        documents (list): list of documents
-    Returns:
-        list (str): list of tokens setelah preprocessing
-    See also:
-        loadDocuments
-    """
     processedDocs = []
-    for doc in documents:
-        tokens = preprocessText(doc)
-        processedDocs.append(tokens)
+    total = len(documents)
+    
+    print(f"Memulai Preprocessing Teks (Tokenize & Stemming) untuk {total} dokumen...")
+    for i, doc in enumerate(documents):
+        if (i + 1) % 25 == 0 or (i + 1) == total: 
+            print(f"Mengolah dokumen {i + 1}/{total}...")
+        processedDocs.append(preprocessText(doc))
+        
     return processedDocs
 
-
-# Fungsi untuk membangun vocabulary dari semua dokumen
 def buildVocabulary(processedDocs, minFreq=1, maxFreq=0.8):
-    """
-    Fungsi untuk membangun vocabulary (term) dari semua dokumen
-    Args:
-        processedDocs (list): list of documents setelah preprocessing
-        minFreq (int): minimum frequency of terms
-        maxFreq (float): maximum frequency of terms
-    Returns:
-        list (str): list of terms
-    """
-    # Hitung frekuensi term di seluruh dokumen
+    print("Membangun Vocabulary...")
     termDocFreq = {}
     totalDocs = len(processedDocs)
     
     for doc in processedDocs:
         uniqueTerms = set(doc)
         for term in uniqueTerms:
-            if term not in termDocFreq:
-                termDocFreq[term] = 0
-            termDocFreq[term] += 1
+            termDocFreq[term] = termDocFreq.get(term, 0) + 1
     
-    # Filter term yang terlalu umum (muncul di >80% dokumen)
     vocabulary = []
     for term, freq in termDocFreq.items():
         docRatio = freq / totalDocs
@@ -170,5 +87,5 @@ def buildVocabulary(processedDocs, minFreq=1, maxFreq=0.8):
             vocabulary.append(term)
     
     vocabulary.sort()
+    print(f"Vocabulary selesai. Total kata unik: {len(vocabulary)}")
     return vocabulary
-

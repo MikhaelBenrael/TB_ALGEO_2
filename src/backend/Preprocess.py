@@ -1,48 +1,74 @@
 import numpy as np
 from PIL import Image
 import os
+import time  
 from Eigen import svd
 
 DATA_FOLDER = "data/covers"
 EIGEN_VECTOR_COUNT = 100
-IMAGE_SIZE = (200, 300)
 preprocessMean = 0
 
- 
-# Fungsi untuk preprocess data
 def preprocessData():
+    print("\n" + "="*50)
+    print("MEMULAI PREPROCESSING GAMBAR (PCA)")
+    print("="*50)
+    
+    start_time = time.time()
     vectors = []
-    for file in os.listdir(DATA_FOLDER):
-        if not file.endswith((".jpg")):
-            continue
-        
+    
+    if not os.path.exists(DATA_FOLDER):
+        print(f"Folder {DATA_FOLDER} tidak ditemukan!")
+        return None, None
+
+    files = [f for f in os.listdir(DATA_FOLDER) if f.endswith(".jpg")]
+    total_files = len(files)
+    print(f"Ditemukan {total_files} gambar di folder '{DATA_FOLDER}'")
+
+    print("🔄  Tahap 1/4: Membaca & Konversi Gambar ke Vektor...")
+    for i, file in enumerate(files):
         path = os.path.join(DATA_FOLDER, file)
+        
         m = _imageToMatrix(path)
         gs = _convertToGrayscale(m)
         v = _matrixToVector(gs)
         vectors.append(v)
+        
+        if (i + 1) % 50 == 0 or (i + 1) == total_files:
+            print(f"    ➡️  [Progress] Memproses gambar {i + 1}/{total_files}...")
+
+    print(f"🔄  Tahap 2/4: Menghitung Mean & Normalisasi Data ({len(vectors)} vektor)...")
+    global preprocessMean
     preprocessMean = _meanVector(vectors)
     normalizedData = _normalizeData(vectors)
+    print("Normalisasi selesai.")
+
+    print(f"🔄  Tahap 3/4: Menghitung SVD/PCA (k={EIGEN_VECTOR_COUNT})...")
+    pca_start = time.time()
     
     pca = _pca(normalizedData, EIGEN_VECTOR_COUNT)
+    
+    pca_duration = time.time() - pca_start
+    print(f"  SVD selesai dalam {pca_duration:.2f} detik.")
+
+    print("🔄  Tahap 4/4: Memproyeksikan Dataset ke Ruang Eigen...")
     eigens = _eigenSampul(pca, normalizedData, EIGEN_VECTOR_COUNT)
+    
+    total_duration = time.time() - start_time
+    print("="*50)
+    print(f"PREPROCESSING SELESAI TOTAL ({total_duration:.2f} detik)")
+    print("="*50 + "\n")
     
     return pca, eigens
 
 
-# Mengubah file img menjadi matrix
 def _imageToMatrix(imagePath):
     try:
         img = Image.open(imagePath)
-        if img.size != IMAGE_SIZE:
-            img = img.resize(IMAGE_SIZE)
         m = np.array(img)
         return m
-    
     except FileNotFoundError:
-        print("File not found")
-        return
-        
+        print(f"File tidak ditemukan: {imagePath}")
+        return None
         
 # Mengubah matrix menjadi grayscale
 def _convertToGrayscale(matrix: np.ndarray):
@@ -63,13 +89,16 @@ def _matrixToVector(matrix: np.ndarray):
 
 # Normalisasi data
 def _normalizeData(vectors):    
+    print("Melakukan pengurangan Mean pada setiap vektor...")
     normalizedVectors = []
     for vector in vectors:
         normalizedVectors.append(vector.astype(np.float32) - preprocessMean)
     return np.hstack(normalizedVectors)
 
 def _meanVector(vectors):
+    print("Menghitung vektor rata-rata (Mean Vector)...")
     n = len(vectors)
+    if n == 0: return 0
     size = vectors[0].shape[0]
     sum = np.zeros((size, 1), dtype=np.float32)
     
