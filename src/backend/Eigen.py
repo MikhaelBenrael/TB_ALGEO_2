@@ -25,8 +25,8 @@ def _powerIteration(A: np.ndarray):
         b = np.random.rand(size, 1).astype(np.float32)
         for _ in range(NUM_ITER):
             b1 = A @ b
-            b1 /= np.linalg.norm(b1)
-            if np.linalg.norm(b1 - b) < TOLERANCE:
+            b1 /= normMatrix(b1)
+            if normMatrix(b1 - b) < TOLERANCE:
                 break
             b = b1
         val = float((b.T @ A @ b)[0][0])
@@ -51,6 +51,19 @@ def svd(A: np.ndarray, k):
         ui = (A @ vi) / sg[i][i]
         u[:, i] = ui[:]
         
-    v /= np.linalg.norm(v, axis=0)
-    u /= np.linalg.norm(u, axis=0)
+    v /= normVector(v)
+    u /= normVector(u)
     return u, sg, v.T
+
+
+# Fungsi untuk menghitung norma vektor
+def normVector(v):
+    sum = (np.sum(v * v, axis = 0))
+    result = np.sqrt(sum)
+    return result
+
+# Fungsi untuk menghitung norma matrix
+def normMatrix(m):
+    sum = (np.sum(m * m))
+    result = np.sqrt(sum)
+    return result
