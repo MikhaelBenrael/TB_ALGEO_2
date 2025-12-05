@@ -47,7 +47,6 @@ algeo2-afafufuf/
 │   └── main.tex         # Laporan dalam format LaTeX
 ├── src/
 │   ├── backend/
-│   │   ├── data/        # Dataset untuk backend
 │   │   ├── uploads/     # Folder upload gambar kueri
 │   │   ├── app.py       # Flask server & API endpoints
 │   │   ├── Eigen.py     # Implementasi SVD & Power Iteration
@@ -105,7 +104,6 @@ Server akan berjalan di `http://127.0.0.1:5000`
 1. Masuk ke direktori frontend:
 ```bash
 cd src/frontend
-python app.py
 ```
 
 2. Install dependencies:
