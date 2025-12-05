@@ -4,7 +4,10 @@ import os
 import time  
 from Eigen import svd
 
-DATA_FOLDER = "data/covers"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+DATA_FOLDER = os.path.join(ROOT_DIR, "data", "covers")
+
 EIGEN_VECTOR_COUNT = 100
 preprocessMean = 0
 

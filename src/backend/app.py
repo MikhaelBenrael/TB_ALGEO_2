@@ -10,7 +10,8 @@ app = Flask(__name__)
 CORS(app)  
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))   
+DATA_DIR = os.path.join(ROOT_DIR, "data")
 MAPPERS_PATH = os.path.join(DATA_DIR, "mapper.json")
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 
