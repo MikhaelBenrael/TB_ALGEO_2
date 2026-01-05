@@ -3,31 +3,41 @@ import BookCard from '../components/BookCard';
 import { ENDPOINTS } from '../api/config';
 
 const ImageSearchView = ({ onBookClick }) => {
+  // [STATE] Menyimpan URL sementara gambar yang diupload user (untuk preview di layar).
   const [preview, setPreview] = useState(null);
+  // [STATE] Menyimpan hasil rekomendasi dari backend.
   const [results, setResults] = useState([]);
+  // [STATE] Status loading saat AI sedang memproses.
   const [isProcessing, setIsProcessing] = useState(false);
 
-
+  // [FUNGSI] Dijalankan saat user memilih file dari komputernya.
   const handleFileChange = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files[0]; // Ambil file pertama dari input.
     if (file) {
+      // 1. Buat URL lokal (blob:...) agar gambar bisa langsung tampil di browser user.
       setPreview(URL.createObjectURL(file));
-      setResults([]); 
-      setIsProcessing(true);
+      setResults([]); // Reset hasil lama.
+      setIsProcessing(true); // Mulai loading.
 
+      // 2. Persiapan Pengiriman Data.
+      // Karena kita kirim file (biner), kita butuh 'FormData', bukan JSON biasa.
       const formData = new FormData();
-      formData.append('image', file);
+      formData.append('image', file); // 'image' adalah kunci yang akan dibaca backend.
 
       try {
+        // 3. Kirim ke Backend (http://.../api/search-image).
+        // Method POST wajib untuk upload file.
         const response = await fetch(ENDPOINTS.SEARCH_IMAGE, {
             method: 'POST',
             body: formData
         });
 
+        // 4. Baca jawaban backend.
         const data = await response.json();
         
+        // 5. Validasi jawaban.
         if (data.status === 'success' && Array.isArray(data.data)) {
-          setResults(data.data);
+          setResults(data.data); // Simpan hasil buku mirip ke state.
         } else {
           alert("Gagal: " + (data.message || "Respon tidak valid"));
         }
@@ -36,7 +46,7 @@ const ImageSearchView = ({ onBookClick }) => {
           console.error("Error connecting to backend:", error);
           alert("Terjadi kesalahan koneksi. Pastikan backend Python berjalan.");
       } finally {
-        setIsProcessing(false);
+        setIsProcessing(false); // Matikan loading (selesai).
       }
     }
   };
@@ -47,7 +57,7 @@ const ImageSearchView = ({ onBookClick }) => {
         Cari via Sampul
       </h2>
 
-      {/* Area Upload */}
+      {/* [AREA UPLOAD] Kotak garis putus-putus */}
       <div style={{
         backgroundColor: 'white', 
         border: '2px dashed #D1D5DB', 
@@ -55,14 +65,17 @@ const ImageSearchView = ({ onBookClick }) => {
         padding: '40px', 
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         marginBottom: '40px', 
-        position: 'relative',
+        position: 'relative', // Penting agar input file bisa diposisikan absolute.
         height: '250px',
         transition: 'all 0.2s',
         cursor: 'pointer'
       }}>
+        {/* INPUT FILE "GHAIB" */}
+        {/* Input ini dibuat transparan (opacity: 0) dan menutupi seluruh kotak parent. */}
+        {/* Tujuannya: Agar user merasa mengklik kotak area, padahal mengklik input file. */}
         <input 
           type="file" 
-          accept="image/*"
+          accept="image/*" // Hanya terima gambar.
           onChange={handleFileChange}
           style={{ 
             position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', 
@@ -70,7 +83,9 @@ const ImageSearchView = ({ onBookClick }) => {
           }}
         />
         
+        {/* TAMPILAN VISUAL */}
         {preview ? (
+          // Jika sudah ada preview, tampilkan gambar user.
           <div style={{ textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <img 
               src={preview} 
@@ -82,6 +97,7 @@ const ImageSearchView = ({ onBookClick }) => {
             </p>
           </div>
         ) : (
+          // Jika belum ada, tampilkan instruksi.
           <div style={{ textAlign: 'center', pointerEvents: 'none' }}>
             <div style={{ fontSize: '40px', marginBottom: '12px', color: '#9CA3AF' }}>📷</div>
             <p style={{ color: '#4B5563', fontWeight: '500' }}>
@@ -94,13 +110,14 @@ const ImageSearchView = ({ onBookClick }) => {
         )}
       </div>
 
+      {/* Indikator Loading */}
       {isProcessing && (
         <div style={{ textAlign: 'center', padding: '40px', color: '#6B7280' }}>
           <p>Sedang menganalisis kemiripan gambar...</p>
         </div>
       )}
 
-      {/* Grid Hasil Pencarian */}
+      {/* [HASIL PENCARIAN] Tampilkan Grid buku jika hasil ada */}
       {!isProcessing && results.length > 0 && (
         <div>
           <h3 style={{ fontSize: '20px', fontWeight: '600', marginBottom: '20px', color: 'var(--text-title)' }}>

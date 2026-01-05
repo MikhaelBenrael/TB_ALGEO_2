@@ -11,6 +11,11 @@ const Topbar = ({ onSearch, showSearch }) => {
         <input 
           type="text" 
           placeholder="Cari judul buku..." 
+          /* --- PENJELASAN SEARCH BAR --- */
+          /* Event 'onChange' akan aktif setiap kali user mengetik 1 karakter. */
+          /* 'e.target.value' adalah teks yang ada di dalam kotak input saat ini. */
+          /* Kita memanggil fungsi 'onSearch' (yang dikirim dari App.jsx) dengan teks tersebut. */
+          /* Ini mengirim data DARI ANAK (Topbar) KE INDUK (App). */
           onChange={(e) => onSearch(e.target.value)}
           style={{
             width: '100%', padding: '14px 20px 14px 50px', borderRadius: '50px',
